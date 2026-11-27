@@ -1,3 +1,7 @@
+### Project ###
+data/
+src/main/resources/config.properties
+
 target/
 !.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
