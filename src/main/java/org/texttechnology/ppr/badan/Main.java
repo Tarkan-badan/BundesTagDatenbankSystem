@@ -1,17 +1,30 @@
 package org.texttechnology.ppr.badan;
 
-//TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
-// click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
-public class Main {
-    public static void main(String[] args) {
-        //TIP Press <shortcut actionId="ShowIntentionActions"/> with your caret at the highlighted text
-        // to see how IntelliJ IDEA suggests fixing it.
-        System.out.printf("Hello and welcome!");
+import java.util.List;
+import org.texttechnology.ppr.badan.data.Abgeordneter;
+import org.texttechnology.ppr.badan.database.Factory;
+import org.texttechnology.ppr.badan.exceptions.ImportException;
 
-        for (int i = 1; i <= 5; i++) {
-            //TIP Press <shortcut actionId="Debug"/> to start debugging your code. We have set one <icon src="AllIcons.Debugger.Db_set_breakpoint"/> breakpoint
-            // for you, but you can always add more by pressing <shortcut actionId="ToggleLineBreakpoint"/>.
-            System.out.println("i = " + i);
+/**
+ * Entry point of the application.
+ */
+public class Main {
+
+    /**
+     * Starts the application.
+     * @param args command line arguments
+     */
+    public static void main(String[] args) {
+        Factory factory = new Factory(null); // TEMPORARY until the connector exists
+        try {
+            List<Abgeordneter> liste = factory.ladeAusDatei("data/mdb_speeches.json");
+            int reden = 0;
+            for (Abgeordneter a : liste) {
+                reden += a.getAnzahlReden();
+            }
+            System.out.println(liste.size() + " Abgeordnete, " + reden + " Reden");
+        } catch (ImportException e) {
+            System.out.println("Import fehlgeschlagen: " + e.getMessage());
         }
     }
 }
