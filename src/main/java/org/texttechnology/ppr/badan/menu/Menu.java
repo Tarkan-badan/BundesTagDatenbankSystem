@@ -7,7 +7,10 @@ import org.texttechnology.ppr.badan.database.Factory;
 import org.texttechnology.ppr.badan.exceptions.DatenbankException;
 import org.texttechnology.ppr.badan.exceptions.ImportException;
 import org.texttechnology.ppr.badan.exceptions.UngueltigeEingabeException;
-
+import java.io.File;
+import org.texttechnology.ppr.badan.exceptions.ExportException;
+import org.texttechnology.ppr.badan.export.Exporter;
+import org.texttechnology.ppr.badan.export.HtmlExporter;
 
 public class Menu {
     private final Scanner scanner = new Scanner(System.in);
@@ -33,7 +36,7 @@ public class Menu {
                 } else if (wahl == 2){
                     abgeordneteAuflisten();
                 } else {
-                    System.out.println("Das sind die BASICS");
+                    htmlExportieren();
 
                 }
             } catch (UngueltigeEingabeException e){
@@ -42,9 +45,25 @@ public class Menu {
                 System.out.println("Import fehlgeschlagen: " + e.getMessage());
             } catch (DatenbankException e) {
                 System.out.println("Datenbankfehler: " + e.getMessage());
+            } catch (ExportException e) {
+                System.out.println("Export fehlgeschlagen: " + e.getMessage());
             }
         }
     }
+
+    private void htmlExportieren() throws DatenbankException, ExportException {
+        System.out.print("Ausgabeordner [Enter =" + standardOutputPath + "]: ");
+        String input = scanner.nextLine().trim();
+        String path = input.isEmpty() ? standardOutputPath : input;
+
+        System.out.println("Lade Daten aus MongoDB...");
+        List<Abgeordneter> liste = factory.getAbgeordneterExport();
+
+        Exporter exporter = new HtmlExporter();
+        exporter.exportiere(liste, path);
+        System.out.println(liste.size() + "Visitenkarten exportiert: " + new File(path, "index.html").getAbsolutePath());
+    }
+
 
     private void datenImportieren() throws ImportException, DatenbankException {
         System.out.println("Pfad zur JSON-Datei [Enter = " + standardInputPath + " ]: ");
