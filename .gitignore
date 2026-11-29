@@ -1,5 +1,5 @@
 ### Project ###
-data/
+testdata/
 src/main/resources/config.properties
 html/
 
