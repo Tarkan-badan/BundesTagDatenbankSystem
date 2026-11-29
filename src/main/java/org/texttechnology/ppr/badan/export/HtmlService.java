@@ -22,8 +22,8 @@ public class HtmlService {
         String letzteFraktion = null;
         for(Abgeordneter a : abgeordnete) {
             if (!a.getFraktion().equals(letzteFraktion)) {
-                String titel = a.getFraktion().isEmpty() ? "parteilos" : a.getFraktion;
-                sb.append("<h2>").append(escape(title)).append("</h2>");
+                String titel = a.getFraktion().isEmpty() ? "parteilos" : a.getFraktion();
+                sb.append("<h2>").append(escape(titel)).append("</h2>");
                 letzteFraktion = a.getFraktion();
             }
             sb.append("<p><a href = \"abgeordnete/").append(a.getId()).append(".html\">")
@@ -36,12 +36,12 @@ public class HtmlService {
     public static String visitenkarte(Abgeordneter member){
         StringBuilder sb = new StringBuilder();
         sb.append("<p><a href=\"../index.html\">Zur Übersicht</a></p>");
-        sb.append("<h1>").append(escape(a.getVorname() + " " + member.getName())).append("</h1>");
+        sb.append("<h1>").append(escape(member.getVorname() + " " + member.getName())).append("</h1>");
         sb.append("<p>Partei: ").append(escape(member.getPartei())).append("<br>");
         sb.append("Beruf: ").append(escape(member.getBeruf())).append("<br>");
         sb.append("Geboren: ").append(member.getGeburtsdatum()).append("<br>");
         sb.append("Wahlperioden: ").append(member.getPerioden()).append("<br>");
-        sb.append("Reden: ").append(a.getAnzahlReden()).append("</p>");
+        sb.append("Reden: ").append(member.getAnzahlReden()).append("</p>");
 
         for (Rede speech : member.getReden()) {
             sb.append("<details><summary>").append(speech.getDatum()).append(" - ")
