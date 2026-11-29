@@ -1,6 +1,7 @@
 ### Project ###
 data/
 src/main/resources/config.properties
+html/
 
 target/
 !.mvn/wrapper/maven-wrapper.jar
