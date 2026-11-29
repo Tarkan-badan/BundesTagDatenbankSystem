@@ -10,6 +10,9 @@ import org.bson.Document;
 import org.texttechnology.ppr.badan.data.Abgeordneter;
 import org.texttechnology.ppr.badan.data.Rede;
 
+/**
+ * An instance of the member coming from MongoDB
+ */
 public class Abgeordneter_MongoDB_Impl implements Abgeordneter {
 
     private int id;
@@ -28,6 +31,11 @@ public class Abgeordneter_MongoDB_Impl implements Abgeordneter {
     private String fraktion;
     private int anzahlReden;
 
+    /**
+     * Creates a member from a MongoDB document.
+     * This is our deserialization.
+     * @param doc the document or an aggregation where the information of the member is.
+     */
     public Abgeordneter_MongoDB_Impl(Document doc) {
         this.id = doc.getInteger("_id");
         this.vorname = doc.getString("vorname");
@@ -55,6 +63,11 @@ public class Abgeordneter_MongoDB_Impl implements Abgeordneter {
         }
     }
 
+    /**
+     * Used to make the LocalDate from MongoDB usable for LocalDate.
+     * @param date the date, {@code null} if its unknown.
+     * @return the LocalDate, {@code null} if its unknown.
+     */
     private static LocalDate toLocalDate(Date date) {
         return date == null ? null : date.toInstant().atZone(ZoneOffset.UTC).toLocalDate();
 
@@ -98,6 +111,11 @@ public class Abgeordneter_MongoDB_Impl implements Abgeordneter {
     @Override
     public LocalDate getSterbedatum() {
         return sterbeDatum;
+    }
+
+    @Override
+    public String getGeburtsort() {
+        return geburtsOrt;
     }
 
     @Override

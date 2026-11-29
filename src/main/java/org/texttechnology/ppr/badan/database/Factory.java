@@ -7,37 +7,38 @@ import org.apache.commons.io.FileUtils;
 import org.texttechnology.ppr.badan.data.Abgeordneter;
 import org.texttechnology.ppr.badan.datafile.Abgeordneter_File_Impl;
 import org.texttechnology.ppr.badan.exceptions.ImportException;
+
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+
 import org.bson.Document;
 import org.bson.json.JsonParseException;
+
 import java.io.IOException;
+
 import org.texttechnology.ppr.badan.data.Rede;
 import org.texttechnology.ppr.badan.exceptions.DatenbankException;
-import com.mongodb.client.model.Aggregates;
-import com.mongodb.client.model.Field;
 import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.Projections;
-import com.mongodb.client.model.Sorts;
 import org.bson.conversions.Bson;
 import org.texttechnology.ppr.badan.datamongodb.Abgeordneter_MongoDB_Impl;
 import org.texttechnology.ppr.badan.datamongodb.Rede_MongoDB_Impl;
 
 /**
- * Access point for memebers and speeches
+ * Access point for Abgeordnete and Rede
  */
 public class Factory {
     private final MongoDBConnector connector;
 
     /**
-     * Name of the collection gor members.
+     * Name of the collection for Abgeordnete.
      */
     public static final String COLL_ABGEORDNETE = "abgeordnete";
 
     /**
-     * Name of the collection for speeches.
+     * Name of the collection for Rede.
      */
     public static final String COLL_REDEN = "reden";
 
@@ -53,7 +54,7 @@ public class Factory {
     /**
      * Reads all relevant objects from the json file (members and speeches)
      *
-     * @param path path to the JSON file
+     * @param path path to the JSON file that we need to get data
      * @return all members found in the file
      * @throws ImportException if the file is missing, unreadable or invalid
      */
@@ -71,7 +72,6 @@ public class Factory {
 
         List<Document> entries;
         try {
-            // the file is a JSON list; Document.parse needs an object, so we wrap it
             entries = Document.parse("{\"mdbs\": " + json + "}").getList("mdbs", Document.class);
         } catch (JsonParseException e) {
             throw new ImportException("Datei enthält kein gültiges JSON: " + path, e);
@@ -90,6 +90,7 @@ public class Factory {
 
     /**
      * Stores members and their speeches in MongoDB, each in its own collection.
+     * Both of them will have unique IDs.
      * Documents with an existing id are replaced, so importing twice
      * does not create duplicates.
      *
@@ -99,10 +100,10 @@ public class Factory {
     public void speichere(List<Abgeordneter> abgeordnete) throws DatenbankException {
         List<Document> mdbDocs = new ArrayList<>();
         List<Document> redeDocs = new ArrayList<>();
-        for (Abgeordneter a : abgeordnete) {
-            mdbDocs.add(a.toDocument());
-            for (Rede r : a.getReden()) {
-                redeDocs.add(r.toDocument());
+        for (Abgeordneter abgeordneter : abgeordnete) {
+            mdbDocs.add(abgeordneter.toDocument());
+            for (Rede rede : abgeordneter.getReden()) {
+                redeDocs.add(rede.toDocument());
             }
         }
         connector.upsertAll(COLL_ABGEORDNETE, mdbDocs);
@@ -111,7 +112,8 @@ public class Factory {
     }
 
     /**
-     * Loads one member and all his speeches
+     * Loads one member and all his speeches.
+     * Since speeches are tied to specific members.
      *
      * @param id the parlament id
      * @return the member or null
@@ -128,11 +130,12 @@ public class Factory {
 
     /**
      * Loads members, optionally filtering for fraktions, needed for the Menu later on
+     *
      * @param fraktion
      * @return the matching members
      * @throws DatenbankException
      */
-    public List<Abgeordneter> getAbgeordnete(String fraktion) throws DatenbankException{
+    public List<Abgeordneter> getAbgeordnete(String fraktion) throws DatenbankException {
         List<Bson> pipeline = new ArrayList<>();
         if (fraktion != null) {
             pipeline.add(Aggregates.match(Filters.eq("fraktion", fraktion)));
@@ -144,14 +147,14 @@ public class Factory {
                 Sorts.descending("anzahlReden"), Sorts.ascending("name", "vorname"))));
         return toAbgeordnete(connector.aggregate(COLL_ABGEORDNETE, pipeline));
 
-        }
+    }
 
 
     /**
-     * Loads members sorted by the number of speeches and by their fraction
+     * Loads members for the HTML export sorted by Fraktion then by number of speeches in descending order,
+     * all speeches are included.
      *
-     *
-     * @return the members that fit both filters
+     * @return all members with their speeches
      * @throws DatenbankException if the query fails
      */
     public List<Abgeordneter> getAbgeordneterExport() throws DatenbankException {
@@ -167,6 +170,8 @@ public class Factory {
 
     /**
      * Returns all Fraktionen or based on the implementation parties in alphabetical order
+     * As mentioned in the interface mapping here is 1 to 1 to every party.
+     * CDU and CSU are observed seperately.
      *
      * @return the names of the Fraktionen
      * @throws DatenbankException if the query fails
@@ -183,10 +188,11 @@ public class Factory {
     }
 
     /**
-     * Loads all speeches of one member.
+     * Loads all speeches from a specific member.
      *
      * @param speakerId the Bundestag ID of the member
-     * @return the speeches , empty if the query fails
+     * @return the speeches, empty if unknown
+     * @throws DatenbankException if the query fails
      */
 
     public List<Rede> getReden(int speakerId) throws DatenbankException {
@@ -198,10 +204,10 @@ public class Factory {
     }
 
     /**
-     * Converts documents into member objects.
+     * Converts entries in the documents to Abgeordneten objects.
      *
      * @param docs documents from the member collection or an aggregation
-     * @return member
+     * @return members
      */
     private List<Abgeordneter> toAbgeordnete(List<Document> docs) {
         List<Abgeordneter> list = new ArrayList<>();

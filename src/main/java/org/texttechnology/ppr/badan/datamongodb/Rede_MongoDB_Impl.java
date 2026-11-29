@@ -30,6 +30,11 @@ public class Rede_MongoDB_Impl implements Rede {
         this.wahlperiode = doc.getInteger("wahlperiode");
     }
 
+    /**
+     * Used to make the LocalDate from MongoDB usable for LocalDate.
+     * @param date the date, {@code null} if its unknown.
+     * @return the LocalDate, {@code null} if its unknown.
+     */
     private static LocalDate toLocalDate(Date date) {
         return date == null ? null : date.toInstant().atZone(ZoneOffset.UTC).toLocalDate();
     }

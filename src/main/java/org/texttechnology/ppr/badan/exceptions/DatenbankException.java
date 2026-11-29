@@ -16,7 +16,7 @@ public class DatenbankException extends Exception {
 
     /**
      * Creates an exception and its original cause.
-     * @param notificationss description of the problem. A message is included.
+     * @param notifications description of the problem and a message.
      * @param cause   the exception that caused this one
      */
     public DatenbankException(String notifications, Throwable cause) {

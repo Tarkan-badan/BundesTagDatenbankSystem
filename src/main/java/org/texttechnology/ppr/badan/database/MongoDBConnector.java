@@ -15,7 +15,6 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 import java.util.Properties;
 import org.bson.Document;
@@ -23,7 +22,8 @@ import org.bson.conversions.Bson;
 import org.texttechnology.ppr.badan.exceptions.DatenbankException;
 
 /**
-* Communication with the Database will be handled here
+* Communication with the Database will be handled here. Included are creating, reading, counting
+ * and aggregating documents.
 */
 public class MongoDBConnector {
 
@@ -74,7 +74,7 @@ public class MongoDBConnector {
              }
              props.load(in);
              } catch (IOException e){
-                 throw new DatenbankException("Konfiguration konnte nich gelesen werden: " + path, e);
+                 throw new DatenbankException("Konfiguration konnte nicht gelesen werden: " + path, e);
         }
         return props;
 
@@ -93,7 +93,7 @@ public class MongoDBConnector {
     /**
      * Checks whether a document with the given id exists.
      * @param collection name of the collection
-     * @param id         the value of {@code _id}
+     * @param id the value of {@code _id}
      * @return {@code true} if the document exists
      * @throws DatenbankException if the operation fails
      */

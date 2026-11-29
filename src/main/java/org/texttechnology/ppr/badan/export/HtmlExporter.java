@@ -6,7 +6,12 @@ import java.util.List;
 import org.texttechnology.ppr.badan.data.Abgeordneter;
 import org.texttechnology.ppr.badan.exceptions.ExportException;
 
+/**
+ * Exports member and all their informations as a static HTML page: an overview and one visitenkarte for each member
+ * This is HTML Serialization
+ */
 public class HtmlExporter implements Exporter {
+
     @Override
     public void exportiere(List<Abgeordneter> abgeordnete, String ausgabePath) throws ExportException {
         File ordner = new File(ausgabePath, "abgeordnete");
@@ -16,7 +21,6 @@ public class HtmlExporter implements Exporter {
 
         HtmlService.schreibeDatei(new File(ausgabePath, "index.html"),
                 HtmlService.seite("Abgeordnete", HtmlService.uebersicht(abgeordnete)));
-
 
         for (Abgeordneter member : abgeordnete) {
             HtmlService.schreibeDatei(new File(ordner, member.getId() + ".html"),

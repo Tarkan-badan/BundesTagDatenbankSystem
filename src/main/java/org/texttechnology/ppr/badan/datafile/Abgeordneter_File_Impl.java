@@ -14,7 +14,7 @@ import java.util.List;
 import org.bson.Document;
 
 /**
- * Class of a member from one entry of the JSON file.
+ * This is the implemented instance of an Abgeordneten created from the JSON file.
  */
 public class Abgeordneter_File_Impl implements Abgeordneter {
     private int id;
@@ -33,6 +33,7 @@ public class Abgeordneter_File_Impl implements Abgeordneter {
 
     /**
      * Creates a member from one entry of the JSON file.
+     * This is our deserialization.
      * @param doc the parsed JSON object of one member
      */
     public Abgeordneter_File_Impl(Document doc){
@@ -70,46 +71,73 @@ public class Abgeordneter_File_Impl implements Abgeordneter {
         return LocalDate.parse(date, DateTimeFormatter.ofPattern("dd.MM.yyyy"));
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public int getId() {
         return id;
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public String getVorname() {
         return vorname;
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public String getName() {
         return name;
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public String getAkademischerTitel() {
         return akademischerTitel;
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public String getAnredeTitel() {
         return anredeTitel;
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public String getBeruf() {
         return beruf;
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public LocalDate getGeburtsdatum() {
         return geburtsDatum;
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public LocalDate getSterbedatum() {
         return sterbeDatum;
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public boolean isLebend() {
         if (sterbeDatum != null) {
@@ -120,41 +148,74 @@ public class Abgeordneter_File_Impl implements Abgeordneter {
         }
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public String getGeschlecht() {
         return geschlecht;
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public String getPartei() {
         return partei;
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public String getFraktion() {
         return partei;
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public List<Integer> getPerioden() {
         return Collections.unmodifiableList(perioden);
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public int getAnzahlPerioden() {
         return perioden.size();
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public List<Rede> getReden(){
         return Collections.unmodifiableList(reden);
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public int getAnzahlReden(){
         return reden.size();
     }
 
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public String getGeburtsort(){
+        return geburtsOrt;
+    }
+
+    /**
+     * {@inheritDoc}
+     * Storing the ID  as a key  {@code_id}. Speeches have their own space.
+     */
     @Override
     public Document toDocument() {
         return new Document("_id", id)

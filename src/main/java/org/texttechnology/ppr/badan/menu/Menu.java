@@ -12,18 +12,30 @@ import org.texttechnology.ppr.badan.exceptions.ExportException;
 import org.texttechnology.ppr.badan.export.Exporter;
 import org.texttechnology.ppr.badan.export.HtmlExporter;
 
+/**
+ * Console menu for usage. All errors are filtered
+ */
 public class Menu {
     private final Scanner scanner = new Scanner(System.in);
     private final Factory factory;
     private final String standardInputPath;
     private final String standardOutputPath;
 
+    /**
+     * Creates the menu
+     * @param factory acces to the members and speeches
+     * @param standardInputPath default path to the JSON
+     * @param standardOutputPath default folder for the export of the html
+     */
     public Menu(Factory factory, String standardInputPath, String standardOutputPath) {
         this.factory = factory;
         this.standardInputPath = standardInputPath;
         this.standardOutputPath = standardOutputPath;
     }
 
+    /**
+     * Shows the main menu
+     */
     public void start() {
         while(true) {
             System.out.println("1) Daten importieren 2) Abgeordnete auflisten 3) HTML exportieren 0) Beenden");
@@ -51,6 +63,11 @@ public class Menu {
         }
     }
 
+    /**
+     * Loads all members and their speeches. They are exported as HTML
+     * @throws DatenbankException in case any queries are denied
+     * @throws ExportException in case file writing are not possible
+     */
     private void htmlExportieren() throws DatenbankException, ExportException {
         System.out.print("Ausgabeordner [Enter =" + standardOutputPath + "]: ");
         String input = scanner.nextLine().trim();
@@ -64,7 +81,11 @@ public class Menu {
         System.out.println(liste.size() + "Visitenkarten exportiert: " + new File(path, "index.html").getAbsolutePath());
     }
 
-
+    /**
+     * Reads the JSON file and stores its content in MongoDB.
+     * @throws ImportException if the file cannot be accessed
+     * @throws DatenbankException if any queries fails
+     */
     private void datenImportieren() throws ImportException, DatenbankException {
         System.out.println("Pfad zur JSON-Datei [Enter = " + standardInputPath + " ]: ");
         String input = scanner.nextLine().trim();
@@ -74,6 +95,11 @@ public class Menu {
         System.out.println(liste.size() + "Abgeordnete importiert.");
     }
 
+    /**
+     * Lists members, optionally filtered by Fraktion, sorted by numbrs of speeches.
+     * @throws DatenbankException if any queries fail
+     * @throws UngueltigeEingabeException if the choice is invalid
+     */
     private void abgeordneteAuflisten() throws DatenbankException, UngueltigeEingabeException {
         List<String> fraktionen = factory.getFraktionen();
         System.out.println("0) alle");
@@ -90,6 +116,13 @@ public class Menu {
         }
     }
 
+    /**
+     * Reads and accepts a number within a certain range
+     * @param min smalles amount
+     * @param max highest amount
+     * @return the number that was given and accepted
+     * @throws UngueltigeEingabeException
+     */
     private int leseZahl(int min, int max) throws UngueltigeEingabeException {
         System.out.print("Auswahl: ");
         String eingabe = scanner.nextLine().trim();
