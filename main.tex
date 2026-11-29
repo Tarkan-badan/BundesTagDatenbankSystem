@@ -1,0 +1,255 @@
+\documentclass[a4paper]{article}
+\usepackage[T1]{fontenc} 
+\usepackage[utf8]{inputenc}
+
+\usepackage{fullpage}
+\usepackage{graphicx}
+\usepackage{adjustbox}
+\usepackage{pdflscape}
+\usepackage{tikz-uml}
+\usetikzlibrary{babel}
+
+\title{PPR Abgabe 3}
+\author{Tarkan Badan}
+\date{27.11.2026}
+
+\begin{document}
+\maketitle
+\begin{landscape}
+\begin{adjustbox}{max width=\linewidth, max height=0.95\textheight}
+\begin{tikzpicture}
+\begin{umlpackage}{org texttechnologylab ppr badan}
+  \begin{umlpackage}{data}
+    \umlinterface[x=8, y=0, alias=AbgInter]{Abgeordneter}{
+    }{
+      + getId() : int \\
+      + getVorname() : String \\
+      + getName() : String \\
+      + getAkademischerTitel() : String \\
+      + getAnredeTitel() : String \\
+      + getBeruf() : String \\
+      + getGeburtsdatum() : LocalDate \\
+      + getGeburtsort() : String \\
+      + getSterbedatum() : LocalDate \\
+      + isLebend() : boolean \\
+      + getGeschlecht() : String \\
+      + getPartei() : String \\
+      + getFraktion() : String \\
+      + getPerioden() : List$<$Integer$>$ \\
+      + getAnzahlPerioden() : int \\
+      + getReden() : List$<$Rede$>$ \\
+      + getAnzahlReden() : int \\
+      + toDocument() : Document
+      
+    }
+
+    \umlinterface[x=26, y = 0 , alias=RedeInter]{Rede}{}{
+        + getId() : String\\
+        + getSpeakerId() : int \\
+        + getContent() : String \\
+        + getDatum() : LocalDate\\
+        + getTop() : String \\
+        + getWahlperiode() : int\\
+        + getWortanzahl() : int\\
+        + toDocument() : Document\\
+        
+        
+    }
+    \end{umlpackage}
+
+
+    \begin{umlpackage}{datafile}
+        \umlclass[x= 14 , y= -14 , alias = AbgFile]{Abgeordneter$\_$File$\_$Impl}{
+        - id: int \\ 
+        - vorname : String \\
+        - name: String \\
+        - akademischerTitel : String\\
+        - anredeTitel : String \\
+        - beruf : String\\
+        - geburtsdatum : LocalDate\\
+        - sterbedatum : LocalDate\\
+        - partei : String\\
+        - perioden : List<Integer>\\
+        - reden : List<Rede>\\
+        - geburtsort : String
+        - geschlecht : String
+        }{
+        + Abgeordneter$\_$File$\_$Impl(json : <JSON object>) \\
+        + all methods from the interface (Abgeordnete) \\ }
+
+        \umlclass[x=4 , y = -14, alias = RedeFile]{Rede$\_$File$\_$Impl}{
+        - id: String\\
+        - speakerId: int \\
+        - content: String \\
+        - datum : LocalDate \\
+        - top: String \\
+        - wahlperiode : int \\
+        }{
+        + Rede$\_$File$\_$Impl(json : <JSON object>, speakerId : int, index : int)\\
+        +all methods from the interface (Rede)\\
+        }
+    \end{umlpackage}
+
+    \begin{umlpackage}{database}
+
+        \umlclass[x= 0 , y=-30, alias = Connector]{MongoDBConnector}{
+            - client: MongoClient \\
+            - database: MongoDatabase \\
+            - config: Properties \\
+        }{
+            + MongoDBConnector(configPfad : String) \\
+            -loadConfiguration(path : String) : Properties \\
+            + insert(collection : String, doc : Document) : void\\
+            + upsertAll( collection : String, doc : Document) : void\\
+            + exists(collection : String, id : Object) : boolean \\
+            + findById(collection : String, id : Object) : Document \\
+            + find(collection : String, filter : Bson) : List<Document> \\
+            + count(collection : String, filter : Bson) : long \\
+            + aggregate( collection : String, pipeline : List<Bson>) : List<Document> \\
+            + createIndex(collection : String, field : String) : void \\
+            + close() : void \\
+        }
+
+            \umlclass[x= 15, y = -30, alias = Factory]{Factory}{
+        - connector: MongoDBConnector
+        + COLL_ABGEORDNETE : String 
+        + COLL_REDEN : String
+            }{
+        + Factory(connector : MongoDBConnector) \\
+        + ladeAusDatei( pfad : String) : List<Abgeordneter> \\
+        + speichere(abgeordnete : List<Abgeordneter>) : void \\
+        + getAbgeordneter(id : int) : Abgeordneter \\
+        + getAbgeordnete(fraktion : String) : List<Abgeordneter>  \\
+        + getAbgeordneteExport( ) : List<Abgeordneter> \\
+        + getFraktionen() : List<String>\\
+        + getReden( speakerId : int) : List <Rede> \\
+        - toAbgeordnete(docs : List<Documents>): List <Abgeordneter>
+        }
+        
+        
+    \end{umlpackage}
+
+
+    \begin{umlpackage}{datamongodb}
+
+        \umlclass[x=24, y= -14, alias = AbgMongo]{Abgeordneter$\_$MongoDB$\_$Impl}{
+        - id: int \\
+        - vorname : String \\
+        - name: String \\
+        - akademischerTitel : String \\
+        - anredeTitel : String \\
+        - beruf : String \\
+        - geburtsDatum : LocalDate \\
+        - geburtsOrt : String \\
+        - sterbeDatum : LocalDate \\
+        - geschlecht : String \\
+        - partei : String \\
+        - fraktion : String \\
+        - perioden : List<Integer> \\
+        - reden : List<Rede> \\
+        - anzahlReden : int \\
+        
+        }{
+        + Abgeordneter$\_$MongoDB$\_$Impl(doc : Document)\\
+        - toLocalDate(date: date) : LocalDate\\
+        + all methods from the interface (Abgeordneter)\\
+        }
+
+
+        \umlclass[x= 35, y= -14, alias = RedeMongo]{Rede$\_$MongoDB$\_$Impl}{
+        - id: String\\
+        - speakerId: int \\
+        - content: String \\
+        - datum : LocalDate \\
+        - top: String \\
+        - wahlperiode : int \\
+        }{
+        + Rede$\_$MongoDB$\_$Impl(doc : Document) \\
+        toLocalDate( date : date) : LocalDate \\
+        +all methods from the interface (Rede)
+        }
+    
+  \end{umlpackage}
+
+    \umlclass[x= 32.5, y= -22, alias = E]{Exception}{}{}
+
+    \umlclass[x= 0, y= -44, alias = M]{Main}{}{
+    \umlstatic{+ main(args : String []) : void}
+    }
+    
+  \begin{umlpackage}{export}
+  \umlclass[x= 29, y= -26, alias = IE]{ImportException}{}{}
+  \umlclass[x= 36, y= -26, alias = DE]{DatenbankException}{}{}
+  \umlclass[x= 29, y= -29, alias = EE]{ExportException}{}{}
+  \umlclass[x= 36, y= -29, alias = UE]{UngueltigeEingabeException}{}{}
+  \end{umlpackage}
+
+
+  \begin{umlpackage}{export}
+
+      \umlinterface[x= 33, y=-38, alias = Exporter]{Exporter}{}{
+      +exportiere(abgeordnete : List<Abgeordneter>, ausgabePfad : String) : void }
+
+      \umlclass[x=33, y =-43, alias = HtmlExp]{HtmlExporter}{}{
+      + exportiere(abgeordnete : List<Abgeordneter>, ausgabePfad : String) : void
+      }
+      
+      \umlclass[x= 33, y =- 50, alias =HtmlSv]{HtmlService}{}{
+      \static{+ uebersicht(title : String, content : String) : String} \\
+      \static{- datum (date : LocalDate) : String}
+      \static{+ visitenkarte(a : Abgeordneter) : String} \\
+      \static{+ rede(r : Rede) : String} \\
+      \static{+ seite( titel : String, inhalt : String) : String} \\
+      \static{+ escape(text : String) : String }\\
+      \static{+ static schreibeDatei(pfad : String, inhalt : String) : void }\\
+      }
+  \end{umlpackage}
+
+  \begin{umlpackage}{menu}
+  
+      \umlclass[x = 15 , y = -44, alias = Menu]{Menu}{
+      - scanner: Scanner \\
+      - factory: Factory \\
+      - standardInputPfad : String \\
+      - standardOutputPfad : Pfad \\
+
+      }{
+      + Menu(factory : Factory, config : Properties)\\
+      +start() : void \\
+      - datenImportieren() : void \\
+      - abgeordneteAuflisten() : void \\
+      - htmlExportieren() : void \\
+      - lesezahl(min : int, max : int) : int \\
+      }
+  \end{umlpackage}
+  
+\end{umlpackage}
+
+\umlimpl{AbgFile}{AbgInter}
+\umlimpl{AbgMongo}{AbgInter}
+\umlimpl{RedeFile}{RedeInter}
+\umlimpl{RedeMongo}{RedeInter}
+\umlimpl{HtmlExp}{Exporter}
+
+\umlassoc[mult1 = 1, mult2 = 0..*]{AbgInter}{RedeInter}
+
+\umluniassoc[mult1=1, mult2=1]{Factory}{Connector}
+\umluniassoc[mult1=1, mult2=1]{Menu}{Factory}
+
+\umldep{Factory}{AbgFile}
+\umldep{Factory}{AbgMongo}
+\umldep{Menu}{Exporter}
+\umldep{HtmlExp}{HtmlSv}
+\umldep{Main}{Connector}
+\umldep{Main}{Menu}
+
+\umlinherit{IE}{E}
+\umldep{DE}{E}
+\umldep{EE}{E}
+\umldep{UE}{E}
+
+\end{tikzpicture}
+\end{adjustbox}
+\end{landscape}
+
+\end{document}
