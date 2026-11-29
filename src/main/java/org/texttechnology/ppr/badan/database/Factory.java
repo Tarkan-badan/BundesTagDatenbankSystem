@@ -1,5 +1,8 @@
 package org.texttechnology.ppr.badan.database;
 
+import com.mongodb.client.model.Aggregates;
+import com.mongodb.client.model.Field;
+import com.mongodb.client.model.Sorts;
 import org.apache.commons.io.FileUtils;
 import org.texttechnology.ppr.badan.data.Abgeordneter;
 import org.texttechnology.ppr.badan.datafile.Abgeordneter_File_Impl;
@@ -11,6 +14,16 @@ import java.util.List;
 import org.bson.Document;
 import org.bson.json.JsonParseException;
 import java.io.IOException;
+import org.texttechnology.ppr.badan.data.Rede;
+import org.texttechnology.ppr.badan.exceptions.DatenbankException;
+import com.mongodb.client.model.Aggregates;
+import com.mongodb.client.model.Field;
+import com.mongodb.client.model.Filters;
+import com.mongodb.client.model.Projections;
+import com.mongodb.client.model.Sorts;
+import org.bson.conversions.Bson;
+import org.texttechnology.ppr.badan.datamongodb.Abgeordneter_MongoDB_Impl;
+import org.texttechnology.ppr.badan.datamongodb.Rede_MongoDB_Impl;
 
 /**
  * Access point for memebers and speeches
@@ -19,7 +32,18 @@ public class Factory {
     private final MongoDBConnector connector;
 
     /**
+     * Name of the collection gor members.
+     */
+    public static final String COLL_ABGEORDNETE = "abgeordnete";
+
+    /**
+     * Name of the collection for speeches.
+     */
+    public static final String COLL_REDEN = "reden";
+
+    /**
      * Creates a factory that works with the given database connection.
+     *
      * @param connector the connection to MongoDB
      */
     public Factory(MongoDBConnector connector) {
@@ -28,6 +52,7 @@ public class Factory {
 
     /**
      * Reads all relevant objects from the json file (members and speeches)
+     *
      * @param path path to the JSON file
      * @return all members found in the file
      * @throws ImportException if the file is missing, unreadable or invalid
@@ -61,7 +86,130 @@ public class Factory {
             }
         }
         return abgeordnete;
-        }
     }
+
+    /**
+     * Stores members and their speeches in MongoDB, each in its own collection.
+     * Documents with an existing id are replaced, so importing twice
+     * does not create duplicates.
+     *
+     * @param abgeordnete the members to store, including their speeches
+     * @throws DatenbankException if storing fails
+     */
+    public void speichere(List<Abgeordneter> abgeordnete) throws DatenbankException {
+        List<Document> mdbDocs = new ArrayList<>();
+        List<Document> redeDocs = new ArrayList<>();
+        for (Abgeordneter a : abgeordnete) {
+            mdbDocs.add(a.toDocument());
+            for (Rede r : a.getReden()) {
+                redeDocs.add(r.toDocument());
+            }
+        }
+        connector.upsertAll(COLL_ABGEORDNETE, mdbDocs);
+        connector.upsertAll(COLL_REDEN, redeDocs);
+        connector.createIndex(COLL_REDEN, "speakerId");
+    }
+
+    /**
+     * Loads one member and all his speeches
+     *
+     * @param id the parlament id
+     * @return the member or null
+     * @throws DatenbankException if the query fails
+     */
+    public Abgeordneter getAbgeordneter(int id) throws DatenbankException {
+        List<Bson> pipeline = List.of(
+                Aggregates.match(Filters.eq("_id", id)),
+                Aggregates.lookup(COLL_REDEN, "_id", "speakerId", "reden"));
+        List<Document> result = connector.aggregate(COLL_ABGEORDNETE, pipeline);
+        return result.isEmpty() ? null : new Abgeordneter_MongoDB_Impl(result.get(0));
+
+    }
+
+    /**
+     * Loads members, optionally filtering for fraktions, needed for the Menu later on
+     * @param fraktion
+     * @return the matching members
+     * @throws DatenbankException
+     */
+    public List<Abgeordneter> getAbgeordnete(String fraktion) throws DatenbankException{
+        List<Bson> pipeline = new ArrayList<>();
+        if (fraktion != null) {
+            pipeline.add(Aggregates.match(Filters.eq("fraktion", fraktion)));
+        }
+        pipeline.add(Aggregates.lookup(COLL_REDEN, "_id", "speakerId", "tmp"));
+        pipeline.add(Aggregates.addFields(new Field<>("anzahlReden", new Document("$size", "$tmp"))));
+        pipeline.add(Aggregates.project(Projections.exclude("tmp")));
+        pipeline.add(Aggregates.sort(Sorts.orderBy(
+                Sorts.descending("anzahlReden"), Sorts.ascending("name", "vorname"))));
+        return toAbgeordnete(connector.aggregate(COLL_ABGEORDNETE, pipeline));
+
+        }
+
+
+    /**
+     * Loads members sorted by the number of speeches and by their fraction
+     *
+     *
+     * @return the members that fit both filters
+     * @throws DatenbankException if the query fails
+     */
+    public List<Abgeordneter> getAbgeordneterExport() throws DatenbankException {
+        List<Bson> pipeline = List.of(
+                Aggregates.lookup(COLL_REDEN, "_id", "speakerId", "tmp"),
+                Aggregates.addFields(new Field<>("anzahlReden", new Document("$size", "$tmp"))),
+                Aggregates.project(Projections.exclude("tmp")),
+                Aggregates.sort(Sorts.orderBy(Sorts.ascending("fraktion"), Sorts.descending("anzahlReden"),
+                        Sorts.ascending("name", "vorname"))),
+                Aggregates.lookup(COLL_REDEN, "_id", "speakerId", "reden"));
+        return toAbgeordnete(connector.aggregate(COLL_ABGEORDNETE, pipeline));
+    }
+
+    /**
+     * Returns all Fraktionen or based on the implementation parties in alphabetical order
+     *
+     * @return the names of the Fraktionen
+     * @throws DatenbankException if the query fails
+     */
+    public List<String> getFraktionen() throws DatenbankException {
+        List<Bson> pipeline = List.of(
+                Aggregates.group("$fraktion"),
+                Aggregates.sort(Sorts.ascending("_id")));
+        List<String> fraktionen = new ArrayList<>();
+        for (Document d : connector.aggregate(COLL_ABGEORDNETE, pipeline)) {
+            fraktionen.add(d.getString("_id"));
+        }
+        return fraktionen;
+    }
+
+    /**
+     * Loads all speeches of one member.
+     *
+     * @param speakerId the Bundestag ID of the member
+     * @return the speeches , empty if the query fails
+     */
+
+    public List<Rede> getReden(int speakerId) throws DatenbankException {
+        List<Rede> reden = new ArrayList<>();
+        for (Document d : connector.find(COLL_REDEN, Filters.eq("speakerId", speakerId))) {
+            reden.add(new Rede_MongoDB_Impl(d));
+        }
+        return reden;
+    }
+
+    /**
+     * Converts documents into member objects.
+     *
+     * @param docs documents from the member collection or an aggregation
+     * @return member
+     */
+    private List<Abgeordneter> toAbgeordnete(List<Document> docs) {
+        List<Abgeordneter> list = new ArrayList<>();
+        for (Document d : docs) {
+            list.add(new Abgeordneter_MongoDB_Impl(d));
+        }
+        return list;
+    }
+}
 
 
